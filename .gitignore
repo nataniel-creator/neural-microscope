@@ -4,6 +4,3 @@ __pycache__/
 .pytest_cache/
 dist/
 .env
-CLAUDE.md
-CLAUDE.local.md
-.claude/
