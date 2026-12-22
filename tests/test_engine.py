@@ -1,41 +1,8 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 import torch
-from transformers import LlamaConfig, LlamaForCausalLM, Qwen2Config, Qwen2ForCausalLM
-
-from backend.engine import Engine
-
-VOCAB = 256
-LAYERS = 3
-HEADS = 4
-PROMPT = "abc"
-
-
-class ByteTokenizer:
-    def __call__(self, text):
-        return {"input_ids": list(text.encode())}
-
-    def decode(self, token_ids, skip_special_tokens=False):
-        ids = [i for i in token_ids if not (skip_special_tokens and i == 0)]
-        return bytes(ids).decode(errors="replace")
-
-
-@pytest.fixture(params=[(Qwen2Config, Qwen2ForCausalLM), (LlamaConfig, LlamaForCausalLM)])
-def engine(request):
-    config_class, model_class = request.param
-    torch.manual_seed(0)
-    config = config_class(
-        vocab_size=VOCAB,
-        hidden_size=32,
-        intermediate_size=64,
-        num_hidden_layers=LAYERS,
-        num_attention_heads=HEADS,
-        num_key_value_heads=2,
-        max_position_embeddings=64,
-        bos_token_id=0,
-        eos_token_id=0,
-        attn_implementation="eager",
-    )
-    return Engine(model_class(config), ByteTokenizer())
+from conftest import HEADS, LAYERS, PROMPT
 
 
 def test_attention_covers_growing_context(engine):
@@ -108,3 +75,16 @@ def test_multibyte_character_is_emitted_whole(engine, monkeypatch):
 def test_invalid_request_is_rejected_before_iteration(engine, prompt, max_new_tokens):
     with pytest.raises(ValueError):
         engine.generate(prompt, max_new_tokens=max_new_tokens)
+
+
+def test_concurrent_generations_do_not_share_captures(engine):
+    def run(prompt):
+        return [s.attention for s in engine.generate(prompt, max_new_tokens=8)]
+
+    prompts = ["abc", "defghij"]
+    expected = [run(p) for p in prompts]
+    with ThreadPoolExecutor(2) as pool:
+        actual = list(pool.map(run, prompts))
+
+    for got, want in zip(actual, expected):
+        assert all(torch.equal(a, b) for a, b in zip(got, want, strict=True))

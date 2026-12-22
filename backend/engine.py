@@ -1,3 +1,4 @@
+import threading
 from collections.abc import Iterator
 from dataclasses import dataclass
 
@@ -38,6 +39,16 @@ class Engine:
         self.model = model.eval()
         self.tokenizer = tokenizer
         self.device = next(model.parameters()).device
+        # Hooks live on the shared model, so concurrent forwards would record each other.
+        self._forward_lock = threading.Lock()
+
+    @property
+    def num_layers(self) -> int:
+        return self.model.config.num_hidden_layers
+
+    @property
+    def num_heads(self) -> int:
+        return self.model.config.num_attention_heads
 
     @classmethod
     def load(cls, model_id: str, device: str = "auto") -> "Engine":
@@ -87,7 +98,7 @@ class Engine:
         emitted = ""
 
         for index in range(max_new_tokens):
-            with torch.inference_mode(), capture:
+            with self._forward_lock, torch.inference_mode(), capture:
                 output = self.model(input_ids=inputs, cache=cache, use_cache=True)
             cache = output.cache
             logits = output.logits[0, -1].float().cpu()

@@ -12,4 +12,7 @@ class Settings:
     device: str = field(default_factory=lambda: _env("DEVICE", "auto"))
     max_new_tokens: int = field(default_factory=lambda: int(_env("MAX_NEW_TOKENS", "128")))
     temperature: float = field(default_factory=lambda: float(_env("TEMPERATURE", "0.8")))
+    max_prompt_tokens: int = field(
+        default_factory=lambda: int(_env("MAX_PROMPT_TOKENS", "1024"))
+    )
     top_k: int = field(default_factory=lambda: int(_env("TOP_K", "5")))
