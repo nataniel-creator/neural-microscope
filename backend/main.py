@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import contextlib
 import logging
+import mimetypes
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -187,6 +188,8 @@ def same_origin(websocket: WebSocket) -> bool:
 
 
 def create_app(engine: Engine, settings: Settings, frontend_dir: Path = FRONTEND_DIR) -> FastAPI:
+    # Some Windows registries map .js to text/plain, which browsers refuse to run as a module.
+    mimetypes.add_type("text/javascript", ".js")
     app = FastAPI(title="Neural Microscope")
 
     @app.websocket("/ws")

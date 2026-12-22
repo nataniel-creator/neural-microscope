@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neural Microscope</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Neural Microscope</h1>
+    <p id="model">connecting</p>
+    <p id="status" role="status"></p>
+  </header>
+
+  <main>
+    <form id="controls">
+      <label class="wide">Prompt
+        <textarea id="prompt" rows="3" required maxlength="8000">The capital of France is</textarea>
+      </label>
+      <label>Max new tokens <input id="max-tokens" type="number" min="1" max="512" required></label>
+      <label>Temperature <input id="temperature" type="number" min="0" max="5" step="0.1" required></label>
+      <label>Seed <input id="seed" type="number" min="0" placeholder="random"></label>
+      <button id="generate" type="submit" disabled>Generate</button>
+      <button id="stop" type="button" disabled>Stop</button>
+    </form>
+
+    <section>
+      <div class="bar">
+        <h2>Output</h2>
+        <p class="legend">uncertainty (entropy, nats)
+          <span>0</span><span class="swatch uncertainty"></span><span>4+</span>
+        </p>
+      </div>
+      <div id="tokens"></div>
+      <p class="hint">Hover a token for its alternatives. Click to inspect that step.</p>
+    </section>
+
+    <section>
+      <div class="bar">
+        <h2>Attention</h2>
+        <label>Layer <select id="layer"></select></label>
+        <label>Head <select id="head"></select></label>
+        <button id="follow" type="button" hidden>Follow latest</button>
+      </div>
+      <p id="attention-caption" class="hint"></p>
+      <div class="scroll"><svg id="attention" role="img" aria-label="Attention graph"></svg></div>
+    </section>
+
+    <section>
+      <div class="bar">
+        <h2>Hidden state L2 norm</h2>
+        <label>Color scale
+          <select id="scale">
+            <option value="layer">per layer</option>
+            <option value="global">global</option>
+          </select>
+        </label>
+        <p class="legend"><span>low</span><span class="swatch ramp"></span><span>high</span></p>
+      </div>
+      <div class="scroll"><canvas id="heatmap" role="img" aria-label="Norm of every layer for every generated token"></canvas></div>
+      <details>
+        <summary>Values for the inspected token</summary>
+        <table><thead><tr><th>Layer</th><th>L2 norm</th></tr></thead><tbody id="norm-table"></tbody></table>
+      </details>
+    </section>
+  </main>
+
+  <div id="tooltip" role="tooltip" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

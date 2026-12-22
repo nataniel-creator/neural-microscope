@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from backend.config import Settings
-from backend.main import create_app
+from backend.main import FRONTEND_DIR, create_app
 
 
 @pytest.fixture
@@ -125,3 +125,13 @@ def test_foreign_origin_is_rejected(client):
     with pytest.raises(WebSocketDisconnect):
         with client.websocket_connect("/ws", headers={"origin": "http://example.com"}) as socket:
             socket.receive_json()
+
+
+@pytest.mark.parametrize("path", sorted(p.name for p in FRONTEND_DIR.iterdir()))
+def test_frontend_files_are_served(engine, path):
+    client = TestClient(create_app(engine, Settings(model_id="tiny")))
+    response = client.get(f"/{path}")
+
+    assert response.status_code == 200
+    if path.endswith(".js"):
+        assert response.headers["content-type"].startswith("text/javascript")
